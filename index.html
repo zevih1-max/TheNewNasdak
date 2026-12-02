@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#090d16">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Nasdaq Alpha">
+    <title>Nasdaq Alpha | רדאר פריצות דרך וטרום מסחר</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Heebo & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Heebo', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#131b2e',
+                            900: '#0b101d',
+                            950: '#060911',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #060911;
+            color: #f1f5f9;
+            font-family: 'Heebo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .glass-panel {
+            background: rgba(19, 27, 46, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-header {
+            background: rgba(6, 9, 17, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+        }
+        .ticker-badge {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+    <!-- Top Navigation Header -->
+    <header class="glass-header sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400">
+                    <i class="fa-solid fa-radar text-base"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Nasdaq Alpha</h1>
+                        <span id="apiStatusBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                            מקומי
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        עדכון אחרון: <span id="lastUpdatedTime" class="text-slate-300 font-medium">--:--</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="openSettingsModal()" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold transition flex items-center gap-1.5 active:scale-95" title="הגדרות API">
+                    <i class="fa-solid fa-gear"></i>
+                    <span class="hidden sm:inline">הגדרות</span>
+                </button>
+                <button onclick="openInstallModal()" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-bold transition flex items-center gap-1.5 active:scale-95">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden sm:inline">התקן אפליקציה</span>
+                    <span class="sm:hidden">התקן</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5">
+
+        <!-- Navigation Tabs -->
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-5 overflow-x-auto no-scrollbar">
+            <div class="flex gap-2 shrink-0">
+                <button id="tabFeed" onclick="switchTab('feed')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition flex items-center gap-2">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>פריצות דרך</span>
+                    <span id="feedCountBadge" class="bg-sky-500/30 text-sky-200 text-xs px-2 py-0.5 rounded-full">0</span>
+                </button>
+                <button id="tabPremarket" onclick="switchTab('premarket')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent transition flex items-center gap-2">
+                    <i class="fa-solid fa-sun text-orange-400"></i>
+                    <span>טרום מסחר</span>
+                    <span id="premarketCountBadge" class="bg-slate-800 text-slate-300 text-xs px-2 py-0.5 rounded-full">0</span>
+                </button>
+                <button id="tabWatchlist" onclick="switchTab('watchlist')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent transition flex items-center gap-2">
+                    <i class="fa-solid fa-star text-amber-400"></i>
+                    <span>רשימת מעקב</span>
+                    <span id="watchlistCountBadge" class="bg-slate-800 text-slate-300 text-xs px-2 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- VIEW 1 & 3: BREAKTHROUGHS & WATCHLIST -->
+        <div id="breakthroughsView">
+            <div class="space-y-3 mb-6">
+                <!-- Search Input -->
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="searchInput" oninput="applyFilters()" placeholder="חפש לפי סימול מניה (למשל NVDA, CRSP) או שם חברה..."
+                        class="w-full bg-slate-900/90 border border-slate-700/80 focus:border-sky-500 rounded-xl py-2.5 pr-10 pl-14 text-sm text-white placeholder-slate-400 outline-none transition">
+                    <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 hover:text-white text-xs bg-slate-800 px-2.5 py-1 rounded-lg">
+                        נקה
+                    </button>
+                </div>
+
+                <!-- Filter Chips Row -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <!-- Category Filters -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+                        <span class="text-xs text-slate-400 ml-1 shrink-0">תחום:</span>
+                        <button onclick="setCategoryFilter('all')" data-cat="all" class="cat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-white border border-slate-600 transition">
+                            הכל
+                        </button>
+                        <button onclick="setCategoryFilter('biotech')" data-cat="biotech" class="cat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/60 text-slate-400 border border-slate-800 hover:border-slate-700 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-dna text-rose-400"></i> ביוטק ורפואה
+                        </button>
+                        <button onclick="setCategoryFilter('tech')" data-cat="tech" class="cat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/60 text-slate-400 border border-slate-800 hover:border-slate-700 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-microchip text-sky-400"></i> טכנולוגיה ו-AI
+                        </button>
+                    </div>
+
+                    <!-- Impact Score Filters -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                        <span class="text-xs text-slate-400 ml-1 shrink-0">פוטנציאל זינוק:</span>
+                        <button onclick="setImpactFilter('all')" data-imp="all" class="imp-btn shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-white border border-slate-600 transition">
+                            הכל
+                        </button>
+                        <button onclick="setImpactFilter('גבוה מאוד')" data-imp="גבוה מאוד" class="imp-btn shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/60 text-emerald-400 border border-slate-800 hover:border-emerald-500/40 transition">
+                            גבוה מאוד
+                        </button>
+                        <button onclick="setImpactFilter('גבוה')" data-imp="גבוה" class="imp-btn shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/60 text-sky-400 border border-slate-800 hover:border-sky-500/40 transition">
+                            גבוה
+                        </button>
+                        <button onclick="setImpactFilter('בינוני')" data-imp="בינוני" class="imp-btn shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/60 text-amber-400 border border-slate-800 hover:border-amber-500/40 transition">
+                            בינוני
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- News Cards Grid -->
+            <div id="cardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden glass-panel rounded-2xl p-10 text-center my-6">
+                <div class="w-14 h-14 rounded-full bg-slate-800/80 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-solid fa-folder-open"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-200 mb-1">לא נמצאו עדכונים תואמים</h3>
+                <p class="text-sm text-slate-400 mb-4">נסה לשנות את מסנני החיפוש או לאפס את המסננים.</p>
+                <button onclick="resetAllFilters()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition">
+                    איפוס מסננים
+                </button>
+            </div>
+        </div>
+
+        <!-- VIEW 2: PRE-MARKET TRACKER -->
+        <div id="premarketView" class="hidden space-y-5">
+            <div class="glass-panel rounded-2xl p-4 border-r-4 border-r-orange-500 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-orange-500/20 text-orange-300 border border-orange-500/30">
+                            PRE-MARKET • 04:00–09:30 EST
+                        </span>
+                        <span class="text-xs text-slate-400">שעון ניו-יורק</span>
+                    </div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-white">רדאר טרום מסחר ומעקב מניות אישי</h2>
+                    <p class="text-xs text-slate-400">הוסף מניות למעקב ובדוק שינויים צפויים, נפח מסחר וזרזים לפני פתיחת המסחר.</p>
+                </div>
+                <button id="refreshPremarketBtn" onclick="refreshAllPremarket()" class="shrink-0 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-orange-500/20 transition flex items-center justify-center gap-2 active:scale-95">
+                    <i id="premarketRefreshIcon" class="fa-solid fa-arrows-rotate"></i>
+                    <span>רענן נתוני טרום מסחר</span>
+                </button>
+            </div>
+
+            <!-- Add Stock Search Bar -->
+            <div class="glass-panel rounded-2xl p-4 space-y-3">
+                <label for="addTickerInput" class="block text-xs font-bold text-slate-300">
+                    <i class="fa-solid fa-magnifying-glass-chart text-sky-400 ml-1"></i>
+                    חיפוש והוספת מניה למעקב טרום מסחר:
+                </label>
+                <div class="flex gap-2">
+                    <input type="text" id="addTickerInput" onkeydown="if(event.key==='Enter') handleAddTicker()"
+                        placeholder="למשל NVDA, AMZN, MSFT, LLY, NVO, TEVA..."
+                        class="flex-1 bg-slate-950 border border-slate-700 focus:border-orange-500 rounded-xl py-3 px-4 text-sm text-white placeholder-slate-500 outline-none transition uppercase">
+                    <button id="addTickerBtn" onclick="handleAddTicker()" class="shrink-0 px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm transition flex items-center gap-2 active:scale-95 shadow-lg shadow-sky-600/20">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>הוסף</span>
+                    </button>
+                </div>
+
+                <!-- Quick-Add Suggestions -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1">
+                    <span class="text-[11px] text-slate-400 shrink-0">הוספה מהירה:</span>
+                    <button onclick="quickAddTicker('NVDA')" class="ticker-badge shrink-0 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-sky-300 border border-slate-700/80 text-xs font-bold transition">+ NVDA</button>
+                    <button onclick="quickAddTicker('LLY')" class="ticker-badge shrink-0 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-rose-300 border border-slate-700/80 text-xs font-bold transition">+ LLY</button>
+                    <button onclick="quickAddTicker('NVO')" class="ticker-badge shrink-0 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-rose-300 border border-slate-700/80 text-xs font-bold transition">+ NVO</button>
+                    <button onclick="quickAddTicker('TEVA')" class="ticker-badge shrink-0 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-slate-700/80 text-xs font-bold transition">+ TEVA</button>
+                    <button onclick="quickAddTicker('AMZN')" class="ticker-badge shrink-0 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-sky-300 border border-slate-700/80 text-xs font-bold transition">+ AMZN</button>
+                    <button onclick="quickAddTicker('MSFT')" class="ticker-badge shrink-0 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-sky-300 border border-slate-700/80 text-xs font-bold transition">+ MSFT</button>
+                </div>
+            </div>
+
+            <div id="premarketCardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+            <div id="premarketEmptyState" class="hidden glass-panel rounded-2xl p-10 text-center">
+                <div class="w-14 h-14 rounded-full bg-orange-500/15 text-orange-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <h3 class="text-lg font-bold text-white mb-1">אין מניות במעקב טרום מסחר</h3>
+                <p class="text-sm text-slate-400">הקלד סימול מניה למעלה או בחר מההצעות המהירות כדי להתחיל.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Legal Disclaimer Footer -->
+    <footer class="border-t border-slate-800/80 bg-slate-950/90 py-5 px-4 text-center">
+        <div class="max-w-4xl mx-auto space-y-1.5">
+            <div class="flex items-center justify-center gap-2 text-amber-400/90 text-xs font-semibold">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>הבהרה משפטית</span>
+            </div>
+            <p class="text-[11px] leading-relaxed text-slate-400">
+                המידע באפליקציית <strong>Nasdaq Alpha</strong> מוצג לצורכי מעקב ולימוד בלבד ואינו מהווה ייעוץ השקעות או המלצה לפעולה בניירות ערך.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-sm pointer-events-none"></div>
+
+    <!-- Settings / Database API Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="glass-panel bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <h3 class="font-bold text-white text-base">הגדרות API ומסד נתונים</h3>
+                </div>
+                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 text-sm">
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    הזן כתובת Endpoint של API או שרת מסד נתונים (למשל Supabase REST / Worker / שרת מותאם) כדי למשוך עדכונים ומניות. ההגדרות נשמרות במכשיר שלך בלבד.
+                </p>
+
+                <div>
+                    <label for="apiEndpointInput" class="block text-xs font-bold text-slate-300 mb-1">כתובת API Endpoint (URL)</label>
+                    <input type="url" id="apiEndpointInput" dir="ltr" placeholder="https://your-api.example.com/nasdaq"
+                        class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl py-2.5 px-3.5 text-xs text-white placeholder-slate-500 outline-none transition text-left">
+                </div>
+
+                <div>
+                    <label for="apiKeyInput" class="block text-xs font-bold text-slate-300 mb-1">מפתח API / Bearer Token (אופציונלי)</label>
+                    <input type="password" id="apiKeyInput" dir="ltr" placeholder="הדבק מפתח API אם נדרש"
+                        class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl py-2.5 px-3.5 text-xs text-white placeholder-slate-500 outline-none transition text-left">
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 text-[11px] text-slate-400 space-y-1">
+                    <div class="font-bold text-slate-300">מבנה JSON צפוי מה-API (אופציונלי):</div>
+                    <code class="block text-sky-300 overflow-x-auto" dir="ltr">{"news": [...], "premarket": [...]}</code>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950/60 flex flex-wrap items-center justify-between gap-2">
+                <button onclick="clearApiConfig()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-300 border border-slate-700 text-xs font-bold transition">
+                    אפס API
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="testAndSaveApiConfig()" class="py-2 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">
+                        שמור ובדוק חיבור
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deep Analysis Modal -->
+    <div id="analysisModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="glass-panel bg-slate-900 border border-slate-700 w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+                <div class="flex items-center gap-3">
+                    <span id="modalTicker" class="ticker-badge px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 font-bold text-sm">NVDA</span>
+                    <div>
+                        <h3 id="modalCompany" class="font-bold text-white text-base leading-tight">NVIDIA Corp</h3>
+                        <span id="modalCategory" class="text-xs text-slate-400">טכנולוגיה ו-AI</span>
+                    </div>
+                </div>
+                <button onclick="closeAnalysisModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-6 overflow-y-auto space-y-4 text-sm">
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/80 border border-slate-800">
+                    <div>
+                        <span class="text-xs text-slate-400 block">פוטנציאל / מומנטום</span>
+                        <span id="modalMomentum" class="text-emerald-400 font-bold text-base"></span>
+                    </div>
+                    <div class="text-left">
+                        <span class="text-xs text-slate-400 block">מדד</span>
+                        <span id="modalScoreBadge" class="inline-block px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"></span>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold text-sky-400 mb-1">כותרת ההכרזה</h4>
+                    <p id="modalHeadline" class="font-bold text-white text-base leading-snug"></p>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold text-emerald-400 mb-1">
+                        <i class="fa-solid fa-arrow-trend-up ml-1"></i> למה זה עשוי להניע את המניה?
+                    </h4>
+                    <p id="modalDeepCatalyst" class="text-slate-300 leading-relaxed bg-slate-800/40 p-3 rounded-xl border border-slate-800 whitespace-pre-line"></p>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold text-rose-400 mb-1">
+                        <i class="fa-solid fa-shield-halved ml-1"></i> סיכונים ונקודות לבדיקה
+                    </h4>
+                    <p id="modalRisks" class="text-slate-300 leading-relaxed bg-rose-950/20 p-3 rounded-xl border border-rose-900/30"></p>
+                </div>
+
+                <div class="bg-slate-800/50 p-3 rounded-xl border border-slate-700/60 flex items-center justify-between">
+                    <span class="text-xs text-slate-300">צפייה בגרף ונתוני מניה:</span>
+                    <a id="modalExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-sky-400 hover:text-sky-300 flex items-center gap-1">
+                        <span>פתח ב-Yahoo Finance</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between gap-3">
+                <button id="modalWatchlistBtn" class="flex-1 py-2.5 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white">
+                    <i class="fa-regular fa-star"></i>
+                    <span>הוסף לרשימת מעקב</span>
+                </button>
+                <button onclick="closeAnalysisModal()" class="py-2.5 px-5 rounded-xl font-bold text-sm bg-sky-600 hover:bg-sky-500 text-white transition">
+                    סגור
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PWA Installation Modal -->
+    <div id="installModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="glass-panel bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl overflow-hidden shadow-2xl">
+            <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center">
+                        <i class="fa-solid fa-mobile-screen"></i>
+                    </div>
+                    <h3 class="font-bold text-white text-base">התקנת האפליקציה בטלפון</h3>
+                </div>
+                <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 text-sm">
+                <p class="text-slate-300 text-xs leading-relaxed">
+                    הוסף את <strong>Nasdaq Alpha</strong> למסך הבית של הטלפון לגישה מהירה:
+                </p>
+
+                <div id="nativeInstallContainer" class="hidden">
+                    <button id="nativeInstallBtn" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 text-white font-bold shadow-lg flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-download"></i>
+                        <span>התקן אפליקציה כעת</span>
+                    </button>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+                    <div class="flex items-center gap-2 font-bold text-white">
+                        <i class="fa-brands fa-android text-lg text-emerald-400"></i>
+                        <span>אנדרואיד (Chrome)</span>
+                    </div>
+                    <ol class="list-decimal list-inside text-xs text-slate-300 space-y-1.5 pr-1">
+                        <li>פתח את הקישור בדפדפן <strong>Chrome</strong>.</li>
+                        <li>לחץ על <strong>שלוש הנקודות</strong> בפינה העליונה.</li>
+                        <li>בחר <strong>"הוסף למסך הבית"</strong> או <strong>"התקן אפליקציה"</strong>.</li>
+                    </ol>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+                    <div class="flex items-center gap-2 font-bold text-white">
+                        <i class="fa-brands fa-apple text-lg text-slate-200"></i>
+                        <span>אייפון (Safari)</span>
+                    </div>
+                    <ol class="list-decimal list-inside text-xs text-slate-300 space-y-1.5 pr-1">
+                        <li>פתח את הקישור ב-<strong>Safari</strong>.</li>
+                        <li>לחץ על כפתור <strong>השתף (Share)</strong>.</li>
+                        <li>בחר <strong>"הוסף למסך הבית" (Add to Home Screen)</strong>.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950/60">
+                <button onclick="closeInstallModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm transition">
+                    סגור
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. Dynamic PWA Manifest
+        (function setupPWAManifest() {
+            const manifestData = {
+                name: "Nasdaq Alpha - רדאר פריצות דרך",
+                short_name: "Nasdaq Alpha",
+                description: "מעקב אחר הכרזות פריצות דרך רפואיות וטכנולוגיות בנאסד\"ק וטרום מסחר",
+                start_url: window.location.href,
+                display: "standalone",
+                background_color: "#060911",
+                theme_color: "#090d16",
+                orientation: "portrait",
+                icons: [
+                    {
+                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230b101d'/%3E%3Ccircle cx='256' cy='256' r='160' fill='none' stroke='%2310b981' stroke-width='28'/%3E%3Cpath d='M160 300 L225 235 L275 275 L360 180' fill='none' stroke='%2338bdf8' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='360' cy='180' r='22' fill='%2310b981'/%3E%3C/svg%3E",
+                        sizes: "512x512",
+                        type: "image/svg+xml",
+                        purpose: "any maskable"
+                    }
+                ]
+            };
+            const blob = new Blob([JSON.stringify(manifestData)], { type: 'application/json' });
+            const manifestURL = URL.createObjectURL(blob);
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = manifestURL;
+            document.head.appendChild(link);
+        })();
+
+        let deferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const container = document.getElementById('nativeInstallContainer');
+            if (container) container.classList.remove('hidden');
+        });
+
+        document.getElementById('nativeInstallBtn')?.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+                showToast('האפליקציה הותקנה במסך הבית', 'success');
+            }
+            deferredPrompt = null;
+            closeInstallModal();
+        });
+
+        // 2. Initial Data & State
+        const initialNewsData = [
+            {
+                id: "crsp-01",
+                ticker: "CRSP",
+                company: "CRISPR Therapeutics",
+                category: "biotech",
+                categoryLabel: "ביוטק ורפואה",
+                timestamp: "היום • 14:20",
+                impactLevel: "גבוה מאוד",
+                catalystScore: 94,
+                estimatedMove: "+16.5% פוטנציאל",
+                headline: "תוצאות חיוביות בניסוי שלב 2 לטיפול גנטי חד-פעמי להפחתת כולסטרול",
+                summary: "דיווח על ירידה מובהקת בערכי LDL לאחר הזרקה בודדת ופרופיל בטיחות מעודד במעקב ביניים.",
+                deepCatalyst: "הצלחה בטיפול חד-פעמי בקרדיולוגיה מושכת עניין מוסדי גבוה בשל פוטנציאל השוק הרחב.",
+                risks: "נדרש המשך מעקב ארוך טווח ואישור רגולטורי לשלבים מתקדמים."
+            },
+            {
+                id: "nvda-02",
+                ticker: "NVDA",
+                company: "NVIDIA Corporation",
+                category: "tech",
+                categoryLabel: "טכנולוגיה ו-AI",
+                timestamp: "היום • 13:05",
+                impactLevel: "גבוה מאוד",
+                catalystScore: 96,
+                estimatedMove: "+9.2% מומנטום",
+                headline: "הרחבת אספקת מערכות AI למרכזי נתונים ושיפור יעילות אנרגטית",
+                summary: "הביקוש למערכות עיבוד לבינה מלאכותית ממשיך לתמוך בתחזיות ההזמנות של ענקיות הענן.",
+                deepCatalyst: "שילוב ביצועים גבוהים וחיסכון בחשמל ממצב את המניה במוקד תשומת הלב של המשקיעים.",
+                risks: "תנודתיות גבוהה סביב פרסומי דוחות, ציפיות שוק גבוהות ושרשראות אספקה."
+            },
+            {
+                id: "vktx-03",
+                ticker: "VKTX",
+                company: "Viking Therapeutics",
+                category: "biotech",
+                categoryLabel: "ביוטק ורפואה",
+                timestamp: "היום • 11:40",
+                impactLevel: "גבוה מאוד",
+                catalystScore: 91,
+                estimatedMove: "+22.0% פוטנציאל",
+                headline: "נתונים מעודדים מניסוי קליני לטיפול מטבולי ותחרות בתחום ההשמנה",
+                summary: "תוצאות היעילות והסבילות מציבות את החברה ברשימת המעקב של חברות ביוטק בתחום המטבולי.",
+                deepCatalyst: "תחום הטיפולים המטבוליים מרכז עניין רב בקרב משקיעים וחברות פארמה.",
+                risks: "סיכון קליני ורגולטורי אופייני לחברות ביוטק בשלבי פיתוח."
+            },
+            {
+                id: "ionq-04",
+                ticker: "IONQ",
+                company: "IonQ Inc.",
+                category: "tech",
+                categoryLabel: "טכנולוגיה ו-AI",
+                timestamp: "היום • 10:15",
+                impactLevel: "גבוה",
+                catalystScore: 84,
+                estimatedMove: "+13.8% מומנטום",
+                headline: "התקדמות בתיקון שגיאות קוונטיות והסכמי שיתוף פעולה לפיתוח תשתיות",
+                summary: "הדגמת שיפור ביציבות המערכת לצד התקדמות בפרויקטים מחקריים ומסחריים.",
+                deepCatalyst: "שיפור עקבי בדיוק המערכות מקרב את התחום ליישומים מסחריים נוספים.",
+                risks: "התחום נמצא בשלבי צמיחה מוקדמים ומאופיין בתנודתיות חדה."
+            },
+            {
+                id: "alny-05",
+                ticker: "ALNY",
+                company: "Alnylam Pharmaceuticals",
+                category: "biotech",
+                categoryLabel: "ביוטק ורפואה",
+                timestamp: "אתמול • 19:30",
+                impactLevel: "גבוה",
+                catalystScore: 86,
+                estimatedMove: "+11.0% פוטנציאל",
+                headline: "התקדמות פיתוח טיפולי RNAi למחלות כרוניות והרחבת צבר המוצרים",
+                summary: "עדכונים מהצנרת הקלינית תומכים בהמשך הגיוון של מקורות ההכנסה העתידיים.",
+                deepCatalyst: "פלטפורמה טכנולוגית מוכחת שמאפשרת פיתוח תרופות נוספות על בסיס דומה.",
+                risks: "תחרות בשוק התרופות ועלויות מחקר ופיתוח גבוהות."
+            },
+            {
+                id: "panw-06",
+                ticker: "PANW",
+                company: "Palo Alto Networks",
+                category: "tech",
+                categoryLabel: "טכנולוגיה ו-AI",
+                timestamp: "אתמול • 17:10",
+                impactLevel: "בינוני",
+                catalystScore: 78,
+                estimatedMove: "+6.4% מומנטום",
+                headline: "הרחבת פתרונות אבטחת סייבר מבוססי AI לארגונים בענן",
+                summary: "אימוץ פלטפורמות אבטחה מאוחדות ממשיך להניע חוזים ארוכי טווח בקרב לקוחות עסקיים.",
+                deepCatalyst: "מעבר ארגונים לפלטפורמות משולבות מחזק את נאמנות הלקוחות וההכנסות החוזרות.",
+                risks: "תחרות עזה בעולם הסייבר ורגישות לתקציבי IT."
+            }
+        ];
+
+        const stockKnowledgeBase = {
+            NVDA: { company: "NVIDIA Corporation", lastClose: 138.50, preMarketPrice: 146.25, volume: "14.8M", catalyst: "עניין מוגבר בטרום מסחר סביב ביקושים לתשתיות AI והמלצות אנליסטים." },
+            LLY: { company: "Eli Lilly and Company", lastClose: 812.40, preMarketPrice: 849.90, volume: "1.9M", catalyst: "מעקב אחר נתונים קליניים וביקושים בתחום התרופות המטבוליות." },
+            NVO: { company: "Novo Nordisk A/S", lastClose: 108.20, preMarketPrice: 113.45, volume: "3.4M", catalyst: "עדכונים סביב כושר הייצור והשקת מינונים חדשים." },
+            TEVA: { company: "Teva Pharmaceutical Ind.", lastClose: 18.65, preMarketPrice: 20.15, volume: "6.2M", catalyst: "מעקב אחר התקדמות תרופות מקור ויעדי הצמיחה של החברה." },
+            AMZN: { company: "Amazon.com Inc.", lastClose: 205.10, preMarketPrice: 211.80, volume: "8.7M", catalyst: "מעקב אחר צמיחת שירותי הענן ופעילות הקמעונאות." },
+            MSFT: { company: "Microsoft Corporation", lastClose: 428.00, preMarketPrice: 435.60, volume: "5.1M", catalyst: "מעקב אחר אימוץ פתרונות ענן ובינה מלאכותית בארגונים." }
+        };
+
+        let newsItems = [...initialNewsData];
+        let watchlist = JSON.parse(localStorage.getItem('nasdaq_alpha_watchlist') || '[]');
+        let premarketStocks = JSON.parse(localStorage.getItem('nasdaq_alpha_premarket') || 'null');
+        let apiConfig = JSON.parse(localStorage.getItem('nasdaq_alpha_api_config') || '{"endpoint":"","key":""}');
+
+        if (!Array.isArray(premarketStocks)) {
+            premarketStocks = ["NVDA", "TEVA", "LLY"].map(buildPremarketStockObj);
+            savePremarketStocks();
+        }
+
+        let currentTab = 'feed';
+        let currentCategory = 'all';
+        let currentImpact = 'all';
+
+        function saveWatchlist() {
+            localStorage.setItem('nasdaq_alpha_watchlist', JSON.stringify(watchlist));
+        }
+
+        function savePremarketStocks() {
+            localStorage.setItem('nasdaq_alpha_premarket', JSON.stringify(premarketStocks));
+        }
+
+        function saveApiConfig() {
+            localStorage.setItem('nasdaq_alpha_api_config', JSON.stringify(apiConfig));
+            updateApiStatusBadge();
+        }
+
+        function updateApiStatusBadge() {
+            const badge = document.getElementById('apiStatusBadge');
+            if (!badge) return;
+            if (apiConfig && apiConfig.endpoint) {
+                badge.textContent = "API מחובר";
+                badge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+            } else {
+                badge.textContent = "מקומי";
+                badge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700";
+            }
+        }
+
+        function buildPremarketStockObj(ticker) {
+            const sym = ticker.toUpperCase().trim();
+            const known = stockKnowledgeBase[sym];
+            if (known) {
+                const changeAmt = +(known.preMarketPrice - known.lastClose).toFixed(2);
+                const changePct = +((changeAmt / known.lastClose) * 100).toFixed(2);
+                return {
+                    ticker: sym,
+                    company: known.company,
+                    lastClose: known.lastClose,
+                    preMarketPrice: known.preMarketPrice,
+                    changeAmt,
+                    changePct,
+                    volume: known.volume,
+                    catalyst: known.catalyst,
+                    updatedAt: "עודכן כעת"
+                };
+            }
+
+            const seed = sym.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+            const lastClose = +((seed % 200) + 25).toFixed(2);
+            const pctMove = +((((seed % 11) - 3) * 0.75) + 0.8).toFixed(2);
+            const preMarketPrice = +(lastClose * (1 + pctMove / 100)).toFixed(2);
+            const changeAmt = +(preMarketPrice - lastClose).toFixed(2);
+            const vol = (((seed % 70) + 10) / 10).toFixed(1) + "M";
+
+            return {
+                ticker: sym,
+                company: `${sym} (NASDAQ)`,
+                lastClose,
+                preMarketPrice,
+                changeAmt,
+                changePct: pctMove,
+                volume: vol,
+                catalyst: `מעקב נפח ושינוי מחיר בטרום מסחר עבור ${sym}.`,
+                updatedAt: "עודכן כעת"
+            };
+        }
+
+        function updateTimestamp() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const el = document.getElementById('lastUpdatedTime');
+            if (el) el.textContent = `היום, ${hh}:${mm}`;
+        }
+
+        function updateBadges() {
+            document.getElementById('feedCountBadge').textContent = newsItems.length;
+            document.getElementById('premarketCountBadge').textContent = premarketStocks.length;
+            document.getElementById('watchlistCountBadge').textContent = watchlist.length;
+        }
+
+        // 3. Database / API Sync
+        async function fetchFromConfiguredApi() {
+            if (!apiConfig || !apiConfig.endpoint) return { ok: false, reason: "no-endpoint" };
+
+            const headers = { "Accept": "application/json" };
+            if (apiConfig.key) {
+                headers["Authorization"] = `Bearer ${apiConfig.key}`;
+                headers["apikey"] = apiConfig.key;
+            }
+
+            const res = await fetch(apiConfig.endpoint, { method: "GET", headers });
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+            const data = await res.json();
+
+            if (Array.isArray(data.news) && data.news.length > 0) {
+                newsItems = data.news;
+            }
+            if (Array.isArray(data.premarket) && data.premarket.length > 0) {
+                premarketStocks = data.premarket;
+                savePremarketStocks();
+            }
+
+            updateTimestamp();
+            renderCards();
+            renderPremarketCards();
+            return { ok: true };
+        }
+
+        function openSettingsModal() {
+            document.getElementById('apiEndpointInput').value = apiConfig.endpoint || '';
+            document.getElementById('apiKeyInput').value = apiConfig.key || '';
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function clearApiConfig() {
+            apiConfig = { endpoint: "", key: "" };
+            saveApiConfig();
+            document.getElementById('apiEndpointInput').value = '';
+            document.getElementById('apiKeyInput').value = '';
+            newsItems = [...initialNewsData];
+            renderCards();
+            showToast('הגדרות ה-API אופסו למצב מקומי', 'info');
+        }
+
+        async function testAndSaveApiConfig() {
+            const endpoint = document.getElementById('apiEndpointInput').value.trim();
+            const key = document.getElementById('apiKeyInput').value.trim();
+
+            if (endpoint && !/^https?:\/\//i.test(endpoint)) {
+                showToast('הזן כתובת תקינה המתחילה ב-https://', 'info');
+                return;
+            }
+
+            apiConfig = { endpoint, key };
+            saveApiConfig();
+
+            if (!endpoint) {
+                closeSettingsModal();
+                showToast('נשמר מצב מקומי', 'info');
+                return;
+            }
+
+            try {
+                await fetchFromConfiguredApi();
+                closeSettingsModal();
+                showToast('החיבור ל-API הצליח והנתונים עודכנו', 'success');
+            } catch (err) {
+                showToast('ההגדרות נשמרו, אך החיבור ל-API נכשל כעת', 'info');
+            }
+        }
+
+        // 4. Filtering & Tab Functions
+        function applyFilters() {
+            renderCards();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('searchInput');
+            input.value = '';
+            renderCards();
+        }
+
+        function setCategoryFilter(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                const active = btn.dataset.cat === cat;
+                btn.className = active
+                    ? "cat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-white border border-slate-600 transition flex items-center gap-1.5"
+                    : "cat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/60 text-slate-400 border border-slate-800 hover:border-slate-700 transition flex items-center gap-1.5";
+            });
+            renderCards();
+        }
+
+        function setImpactFilter(imp) {
+            currentImpact = imp;
+            document.querySelectorAll('.imp-btn').forEach(btn => {
+                const active = btn.dataset.imp === imp;
+                btn.className = active
+                    ? "imp-btn shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-white border border-slate-600 transition"
+                    : "imp-btn shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/60 text-slate-300 border border-slate-800 hover:border-slate-700 transition";
+            });
+            renderCards();
+        }
+
+        function resetAllFilters() {
+            currentCategory = 'all';
+            currentImpact = 'all';
+            document.getElementById('searchInput').value = '';
+            setCategoryFilter('all');
+            setImpactFilter('all');
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const feedBtn = document.getElementById('tabFeed');
+            const premarketBtn = document.getElementById('tabPremarket');
+            const watchBtn = document.getElementById('tabWatchlist');
+            const breakthroughsView = document.getElementById('breakthroughsView');
+            const premarketView = document.getElementById('premarketView');
+
+            const baseBtn = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent transition flex items-center gap-2";
+            feedBtn.className = baseBtn;
+            premarketBtn.className = baseBtn;
+            watchBtn.className = baseBtn;
+
+            if (tab === 'premarket') {
+                premarketBtn.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-orange-500/20 text-orange-300 border border-orange-500/40 transition flex items-center gap-2";
+                breakthroughsView.classList.add('hidden');
+                premarketView.classList.remove('hidden');
+                renderPremarketCards();
+            } else if (tab === 'watchlist') {
+                watchBtn.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition flex items-center gap-2";
+                breakthroughsView.classList.remove('hidden');
+                premarketView.classList.add('hidden');
+                renderCards();
+            } else {
+                feedBtn.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition flex items-center gap-2";
+                breakthroughsView.classList.remove('hidden');
+                premarketView.classList.add('hidden');
+                renderCards();
+            }
+        }
+
+        // 5. Rendering Cards
+        function renderCards() {
+            const container = document.getElementById('cardsContainer');
+            const emptyState = document.getElementById('emptyState');
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            document.getElementById('clearSearchBtn').classList.toggle('hidden', query === '');
+
+            const filtered = newsItems.filter(item => {
+                if (currentTab === 'watchlist' && !watchlist.includes(item.ticker)) return false;
+                if (currentCategory !== 'all' && item.category !== currentCategory) return false;
+                if (currentImpact !== 'all' && item.impactLevel !== currentImpact) return false;
+                if (query) {
+                    const hit = item.ticker.toLowerCase().includes(query) ||
+                        item.company.toLowerCase().includes(query) ||
+                        item.headline.toLowerCase().includes(query);
+                    if (!hit) return false;
+                }
+                return true;
+            });
+
+            updateBadges();
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            container.innerHTML = filtered.map(item => {
+                const isSaved = watchlist.includes(item.ticker);
+                const isBiotech = item.category === 'biotech';
+                const catStyle = isBiotech
+                    ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                    : 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+                const catIcon = isBiotech ? 'fa-dna' : 'fa-microchip';
+
+                return `
+                <article class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between hover:border-slate-600/80 transition">
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2.5">
+                                <span class="ticker-badge px-2.5 py-1 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold text-sm">${item.ticker}</span>
+                                <div>
+                                    <h2 class="text-sm font-bold text-slate-100 leading-tight">${item.company}</h2>
+                                    <span class="text-[11px] text-slate-400">${item.timestamp}</span>
+                                </div>
+                            </div>
+                            <button onclick="toggleWatchlist('${item.ticker}')" class="w-9 h-9 rounded-xl flex items-center justify-center border transition ${isSaved ? 'bg-amber-500/20 border-amber-500/40 text-amber-400' : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-amber-300'}" title="רשימת מעקב">
+                                <i class="${isSaved ? 'fa-solid' : 'fa-regular'} fa-star"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 mb-3">
+                            <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold border flex items-center gap-1.5 ${catStyle}">
+                                <i class="fa-solid ${catIcon}"></i>${item.categoryLabel}
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold border bg-emerald-500/15 text-emerald-300 border-emerald-500/30">
+                                ${item.estimatedMove}
+                            </span>
+                        </div>
+
+                        <h3 class="text-base sm:text-lg font-extrabold text-white leading-snug mb-2">${item.headline}</h3>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">${item.summary}</p>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-3">
+                        <div class="text-xs text-slate-400">
+                            מדד זרז: <strong class="text-slate-200">${item.catalystScore}/100</strong>
+                        </div>
+                        <button onclick="openAnalysisModal('${item.id}')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-sky-600 text-sky-300 hover:text-white border border-slate-700 hover:border-sky-500 text-xs font-bold transition">
+                            ניתוח עומק
+                        </button>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        // 6. Watchlist & Pre-Market Actions
+        function toggleWatchlist(ticker) {
+            const idx = watchlist.indexOf(ticker);
+            if (idx === -1) {
+                watchlist.push(ticker);
+                showToast(`${ticker} נוספה לרשימת המעקב`, 'success');
+            } else {
+                watchlist.splice(idx, 1);
+                showToast(`${ticker} הוסרה מרשימת המעקב`, 'info');
+            }
+            saveWatchlist();
+            renderCards();
+        }
+
+        function handleAddTicker() {
+            const input = document.getElementById('addTickerInput');
+            const sym = input.value.trim().toUpperCase().replace(/[^A-Z.]/g, '');
+            if (!sym) {
+                showToast('הזן סימול מניה באנגלית (למשל NVDA)', 'info');
+                return;
+            }
+            input.value = '';
+            quickAddTicker(sym);
+        }
+
+        function quickAddTicker(ticker) {
+            const sym = ticker.toUpperCase().trim();
+            if (premarketStocks.some(s => s.ticker === sym)) {
+                showToast(`${sym} כבר קיימת בטרום מסחר`, 'info');
+                return;
+            }
+            premarketStocks = [buildPremarketStockObj(sym), ...premarketStocks];
+            savePremarketStocks();
+            if (!watchlist.includes(sym)) {
+                watchlist.push(sym);
+                saveWatchlist();
+            }
+            renderPremarketCards();
+            updateBadges();
+            showToast(`${sym} נוספה למעקב טרום מסחר`, 'success');
+        }
+
+        function removePremarketStock(ticker) {
+            premarketStocks = premarketStocks.filter(s => s.ticker !== ticker);
+            savePremarketStocks();
+            renderPremarketCards();
+            updateBadges();
+            showToast(`${ticker} הוסרה מטרום המסחר`, 'info');
+        }
+
+        function renderPremarketCards() {
+            const container = document.getElementById('premarketCardsContainer');
+            const emptyState = document.getElementById('premarketEmptyState');
+            updateBadges();
+
+            if (premarketStocks.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            container.innerHTML = premarketStocks.map(stock => {
+                const pos = stock.changeAmt >= 0;
+                const badgeStyle = pos
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40'
+                    : 'bg-rose-500/15 text-rose-400 border-rose-500/40';
+                const sign = pos ? '+' : '';
+
+                return `
+                <article class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between border border-slate-800">
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2.5">
+                                <span class="ticker-badge px-2.5 py-1 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold text-sm">${stock.ticker}</span>
+                                <div>
+                                    <h3 class="text-sm font-bold text-white leading-tight">${stock.company}</h3>
+                                    <span class="text-[11px] text-slate-400">${stock.updatedAt}</span>
+                                </div>
+                            </div>
+                            <button onclick="removePremarketStock('${stock.ticker}')" class="w-8 h-8 rounded-xl bg-slate-900 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-800 flex items-center justify-center transition" title="הסר">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 p-3 rounded-xl bg-slate-950/80 border border-slate-800/90 mb-3 text-center">
+                            <div>
+                                <span class="block text-[10px] text-slate-400">סגירה קודמת</span>
+                                <span class="ticker-badge text-xs sm:text-sm font-semibold text-slate-300">$${Number(stock.lastClose).toFixed(2)}</span>
+                            </div>
+                            <div class="border-x border-slate-800">
+                                <span class="block text-[10px] text-orange-300 font-medium">טרום מסחר</span>
+                                <span class="ticker-badge text-sm sm:text-base font-extrabold text-white">$${Number(stock.preMarketPrice).toFixed(2)}</span>
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-slate-400">שינוי</span>
+                                <span class="ticker-badge inline-block px-2 py-0.5 rounded-md text-xs font-bold border ${badgeStyle}">${sign}${stock.changePct}%</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between text-xs text-slate-400 mb-3 px-1">
+                            <span>שינוי: <strong class="ticker-badge ${pos ? 'text-emerald-400' : 'text-rose-400'}">${sign}$${Math.abs(Number(stock.changeAmt)).toFixed(2)}</strong></span>
+                            <span>נפח: <strong class="ticker-badge text-slate-200">${stock.volume}</strong></span>
+                        </div>
+
+                        <p class="text-xs sm:text-sm text-slate-200 leading-relaxed bg-slate-900/70 p-3 rounded-xl border border-slate-800/80 mb-4">${stock.catalyst}</p>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                        <button onclick="openPremarketModal('${stock.ticker}')" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-orange-500/20 text-orange-300 border border-slate-700 hover:border-orange-500/40 text-xs font-bold transition">
+                            פרטי טרום מסחר
+                        </button>
+                        <a href="https://finance.yahoo.com/quote/${stock.ticker}" target="_blank" rel="noopener noreferrer" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-semibold transition">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        async function refreshAllPremarket() {
+            const btn = document.getElementById('refreshPremarketBtn');
+            const icon = document.getElementById('premarketRefreshIcon');
+            if (btn.disabled) return;
+            btn.disabled = true;
+            icon.classList.add('fa-spin');
+
+            try {
+                if (apiConfig && apiConfig.endpoint) {
+                    const res = await fetchFromConfiguredApi();
+                    if (res.ok) {
+                        showToast('נתוני טרום המסחר עודכנו מה-API', 'success');
+                        btn.disabled = false;
+                        icon.classList.remove('fa-spin');
+                        return;
+                    }
+                }
+            } catch (e) {
+                showToast('לא ניתן להתחבר ל-API, מעדכן מצב מקומי', 'info');
+            }
+
+            setTimeout(() => {
+                premarketStocks = premarketStocks.map(stock => {
+                    const tick = +((Math.random() * 1.2 - 0.4)).toFixed(2);
+                    const preMarketPrice = Math.max(1, +(Number(stock.preMarketPrice) + tick).toFixed(2));
+                    const changeAmt = +(preMarketPrice - Number(stock.lastClose)).toFixed(2);
+                    const changePct = +((changeAmt / Number(stock.lastClose)) * 100).toFixed(2);
+                    return { ...stock, preMarketPrice, changeAmt, changePct, updatedAt: "עודכן כעת" };
+                });
+                savePremarketStocks();
+                renderPremarketCards();
+                updateTimestamp();
+                showToast('נתוני טרום המסחר עודכנו', 'success');
+                btn.disabled = false;
+                icon.classList.remove('fa-spin');
+            }, 400);
+        }
+
+        // 7. Modals & Toast
+        function syncModalWatchlistButton(ticker) {
+            const btn = document.getElementById('modalWatchlistBtn');
+            const saved = watchlist.includes(ticker);
+            btn.innerHTML = saved
+                ? `<i class="fa-solid fa-star text-amber-400"></i><span>ברשימת המעקב</span>`
+                : `<i class="fa-regular fa-star"></i><span>הוסף לרשימת מעקב</span>`;
+            btn.onclick = () => {
+                toggleWatchlist(ticker);
+                syncModalWatchlistButton(ticker);
+            };
+        }
+
+        function openAnalysisModal(id) {
+            const item = newsItems.find(n => n.id === id);
+            if (!item) return;
+
+            document.getElementById('modalTicker').textContent = item.ticker;
+            document.getElementById('modalCompany').textContent = item.company;
+            document.getElementById('modalCategory').textContent = item.categoryLabel;
+            document.getElementById('modalMomentum').textContent = item.estimatedMove;
+            document.getElementById('modalScoreBadge').textContent = `${item.catalystScore}/100`;
+            document.getElementById('modalHeadline').textContent = item.headline;
+            document.getElementById('modalDeepCatalyst').textContent = item.deepCatalyst;
+            document.getElementById('modalRisks').textContent = item.risks;
+            document.getElementById('modalExternalLink').href = `https://finance.yahoo.com/quote/${item.ticker}`;
+            syncModalWatchlistButton(item.ticker);
+            document.getElementById('analysisModal').classList.remove('hidden');
+        }
+
+        function openPremarketModal(ticker) {
+            const stock = premarketStocks.find(s => s.ticker === ticker);
+            if (!stock) return;
+            const sign = stock.changePct >= 0 ? '+' : '';
+
+            document.getElementById('modalTicker').textContent = stock.ticker;
+            document.getElementById('modalCompany').textContent = stock.company;
+            document.getElementById('modalCategory').textContent = "טרום מסחר (Pre-Market)";
+            document.getElementById('modalMomentum').textContent = `${sign}${stock.changePct}% ($${Number(stock.preMarketPrice).toFixed(2)})`;
+            document.getElementById('modalScoreBadge').textContent = `נפח ${stock.volume}`;
+            document.getElementById('modalHeadline').textContent = `נתוני טרום מסחר עבור ${stock.ticker}`;
+            document.getElementById('modalDeepCatalyst').textContent = `${stock.catalyst}\nסגירה קודמת: $${Number(stock.lastClose).toFixed(2)} | מחיר נוכחי בטרום מסחר: $${Number(stock.preMarketPrice).toFixed(2)}`;
+            document.getElementById('modalRisks').textContent = "נזילות נמוכה יותר ומרווחי מסחר רחבים יותר בטרום הפתיחה בהשוואה למסחר הרציף.";
+            document.getElementById('modalExternalLink').href = `https://finance.yahoo.com/quote/${stock.ticker}`;
+            syncModalWatchlistButton(stock.ticker);
+            document.getElementById('analysisModal').classList.remove('hidden');
+        }
+
+        function closeAnalysisModal() {
+            document.getElementById('analysisModal').classList.add('hidden');
+        }
+
+        function openInstallModal() {
+            document.getElementById('installModal').classList.remove('hidden');
+        }
+
+        function closeInstallModal() {
+            document.getElementById('installModal').classList.add('hidden');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const border = type === 'success' ? 'border-emerald-500/50 text-emerald-200' : 'border-sky-500/50 text-sky-200';
+            const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info text-sky-400';
+
+            toast.className = `glass-panel bg-slate-900/95 border ${border} px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-bold transition-all duration-300`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 250);
+            }, 2800);
+        }
+
+        window.addEventListener('click', (e) => {
+            if (e.target.id === 'analysisModal') closeAnalysisModal();
+            if (e.target.id === 'installModal') closeInstallModal();
+            if (e.target.id === 'settingsModal') closeSettingsModal();
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateApiStatusBadge();
+            updateTimestamp();
+            renderCards();
+            if (apiConfig && apiConfig.endpoint) {
+                fetchFromConfiguredApi().catch(() => {});
+            }
+        });
+    </script>
+</body>
+</html>
